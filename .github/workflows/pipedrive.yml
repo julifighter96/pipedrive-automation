@@ -1,0 +1,85 @@
+name: Pipedrive Deal Mover
+
+# Wann der Workflow ausgeführt wird
+on:
+  # Zeitgesteuert (Cron)
+  schedule:
+    - cron: '0 9 * * *'  # Jeden Tag um 9:00 Uhr UTC
+    # Hinweis: UTC Zeit! Für deutsche Zeit (UTC+1/+2) anpassen
+    # Beispiele:
+    # - cron: '0 7 * * *'   # 9:00 Uhr MESZ (Sommer)
+    # - cron: '0 8 * * *'   # 9:00 Uhr MEZ (Winter)
+    # - cron: '0 8 * * 1'   # Jeden Montag um 9:00 Uhr MEZ
+    # - cron: '0 10 1 * *'  # Am 1. jeden Monats um 11:00 Uhr MEZ
+  
+  # Manuell auslösbar über GitHub Web-Interface
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Nur Test-Modus (keine Änderungen)'
+        required: false
+        type: boolean
+        default: false
+
+# Umgebungsvariablen für den gesamten Workflow
+env:
+  PIPEDRIVE_TOKEN: ${{ secrets.PIPEDRIVE_TOKEN }}
+  PIPEDRIVE_DOMAIN: ${{ secrets.PIPEDRIVE_DOMAIN }}
+
+jobs:
+  run-deal-mover:
+    runs-on: ubuntu-latest
+    
+    steps:
+      # Repository auschecken
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      
+      # Python einrichten
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'  # Cache für schnellere Builds
+      
+      # Abhängigkeiten installieren
+      - name: Install Dependencies
+        run: |
+          pip install -r requirements.txt
+      
+      # Stage-IDs anzeigen (für Debugging)
+      - name: Show Available Stages
+        run: |
+          echo "📊 Verfügbare Stages:"
+          python show_stages.py || echo "⚠️  Stage-Viewer konnte nicht ausgeführt werden"
+        continue-on-error: true
+      
+      # Hauptskript ausführen
+      - name: Run Pipedrive Deal Mover
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            echo "🧪 DRY RUN MODE - Keine Änderungen werden vorgenommen"
+            python pipedrive_deal_mover_cron.py --auto-confirm --dry-run
+          else
+            echo "🚀 LIVE MODE - Änderungen werden vorgenommen"
+            python pipedrive_deal_mover_cron.py --auto-confirm
+          fi
+      
+      # Ergebnis als Artifact speichern (optional)
+      - name: Upload Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipedrive-logs-${{ github.run_number }}
+          path: |
+            *.log
+            *.txt
+          retention-days: 30
+          if-no-files-found: ignore
+
+      # Bei Fehler Benachrichtigung (optional)
+      - name: Notify on Failure
+        if: failure()
+        run: |
+          echo "❌ Workflow fehlgeschlagen!"
+          echo "Überprüfe die Logs unter: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
