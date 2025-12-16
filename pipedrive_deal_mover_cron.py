@@ -16,7 +16,7 @@ import os
 API_TOKEN = os.getenv("PIPEDRIVE_TOKEN", "DEIN_PIPEDRIVE_API_TOKEN")
 COMPANY_DOMAIN = os.getenv("PIPEDRIVE_DOMAIN", "deine-firma")
 SOURCE_STAGE_ID = int(os.getenv("SOURCE_STAGE_ID", "4"))
-TARGET_STAGE_ID = int(os.getenv("TARGET_STAGE_ID", "5"))
+TARGET_STAGE_ID = int(os.getenv("TARGET_STAGE_ID", "7"))
 DAYS_WITHOUT_UPDATE = int(os.getenv("DAYS_WITHOUT_UPDATE", "14"))
 DAYS_BEFORE_ARCHIVE = int(os.getenv("DAYS_BEFORE_ARCHIVE", "90"))
 
